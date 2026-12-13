@@ -225,3 +225,9 @@
 -cp tests
 -main AllyDamageTest
 --interp
+--next
+-cp src
+-cp ../shared/src
+-cp tests
+-main BossHealthLabelTest
+--interp

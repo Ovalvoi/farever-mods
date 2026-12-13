@@ -14,6 +14,7 @@
     {"key": "hideDelay", "type": "slider", "label": "Hiding delay (seconds)", "min": 0, "max": 10, "step": 1},
     {"key": "meterScale", "type": "slider", "label": "UI scale (%)", "min": 50, "max": 150, "step": 5},
     {"key": "transparency", "type": "slider", "label": "Transparency", "min": 0, "max": 100, "step": 1},
+    {"key": "showBossHealth", "type": "checkbox", "label": "Show boss HP numbers", "tooltip": {"enabled": true, "tooltipText": "The boss health bar shows the boss's current HP next to the percentage, e.g. \"1,234,567 (62%)\"."}},
     {"key": "toggleHotkey", "type": "keybinding", "modifiers": true, "label": "Show or hide meter hotkey"},
     {"key": "unlockHotkey", "type": "keybinding", "modifiers": true, "label": "Lock or unlock window hotkey", "tooltip": {"enabled": true, "tooltipText": "Enable or disable movement of DPS Meter and Fight History window"}},
     {"type": "title", "label": "Combat History"},

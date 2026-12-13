@@ -191,7 +191,8 @@ class Collector {
             || G.field(target, "player") != null) return;
         try {
             var unit = G.call("st.skill.ScriptHitData", "get_source", data);
-            var owner = NativeHealing.owner(unit, G.field(data, "skill")).source;
+            var resolved = NativeHealing.owner(unit, G.field(data, "skill"));
+            var owner = resolved.source;
             var uid = G.uid(owner);
             if (uid == "" || uid == "0") uid = G.uid(unit);
             if (uid == "" || uid == "0" || uid == model.me) return;
@@ -201,10 +202,13 @@ class Collector {
                 if (owner != null && G.field(owner, "player") != null) allyDamage.allyHit(G.uid(target), AllyDamage.OUTSIDER, now);
                 return;
             }
-            allyDamage.allyHit(G.uid(target), uid, now);
+            var skill = NativeCasts.id(NativeCasts.origin(resolved.skill));
+            if (skill == "") skill = G.text(G.field(G.field(data, "skill"), "kind"));
+            allyDamage.allyHit(G.uid(target), uid, now, skill);
         } catch (_:Dynamic) {}
     }
-    /** Authoritative replicated HP loss on an enemy during a boss encounter. */
+    /** Authoritative replicated HP loss on an enemy. Boss encounters are
+        recorded; other combat only teaches per-ally damage averages. */
     function enemyHealthLoss(target:Dynamic, uid:String, loss:Float, now:Float):Void {
         if (loss <= 0 || target == null || G.field(target, "simulatingServer") == true) return;
         if (model.profiles.exists(uid) || G.field(target, "player") != null) return;
@@ -214,8 +218,8 @@ class Collector {
         if (!model.inCombat && model.current == null) return;
         var meta = targetMetas.get(uid);
         if (meta == null) { meta = targetMeta(target); targetMetas.set(uid, meta); }
-        if (meta.targetDummy || !bossEncounter(meta.flags)) return;
-        allyDamage.hpLoss(uid, loss, now, meta);
+        if (meta.targetDummy) return;
+        allyDamage.hpLoss(uid, loss, now, meta, bossEncounter(meta.flags));
     }
     function bossEncounter(flags:Int):Bool
         return (flags & 0x38) != 0 || model.boss != null || model.dungeonBoss != null;
@@ -252,6 +256,9 @@ class Collector {
             + 'explained by own exact damage=${Math.round(allyDamage.ownExplained)}, '
             + 'credited to allies=${Math.round(allyDamage.allyAttributed)}, '
             + 'unattributed=${Math.round(allyDamage.unattributed)}');
+        var learned = [for (uid => a in allyDamage.learnedAverages())
+            '${model.profiles.exists(uid) ? model.profiles[uid].name : uid} ${Math.round(a.average)}/hit over ${a.hits} hits'];
+        if (learned.length > 0) trace('[DPS Meter] Party estimate learned: ' + learned.join(", "));
         allyDamage.resetStats();
     }
     public function targetDeath(target:Dynamic, now:Float):Void {

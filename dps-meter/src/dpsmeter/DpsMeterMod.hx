@@ -29,6 +29,7 @@ class DpsMeterMod {
         else if (!ConfigMigration.hasNative()) MeterConfig.importLegacy(config);
         MeterConfig.normalize(config);
         saveConfig();
+        BossHealthLabel.config = config;
         historyView = new NativeHistoryWindow(config, reportMode);
         view = new NativeMeterWindow(config, () -> historyView.open(), reportMode);
         recapView = new NativeRiftRecapWindow(reportMode);
@@ -174,6 +175,10 @@ class DpsMeterMod {
                 }
             }
         return Continue;
+    }
+    @:hlx.postfix(ui.comp.HealthBar.init)
+    static function afterHealthBarInit(instance:Dynamic, result:Void):Void {
+        try BossHealthLabel.attach(instance) catch (e:Dynamic) BossHealthLabel.report(e);
     }
     @:hlx.postfix(ent.Foe.set_summonSourceSkill)
     static function recordSummonSource(instance:Dynamic, skill:Dynamic, result:Dynamic):Dynamic {

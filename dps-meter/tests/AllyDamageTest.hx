@@ -122,6 +122,33 @@ class AllyDamageTest {
             check(r.length == 1 && r[0].target == "add" && a.pending() == 1, "Per-target forced flush");
         }
         {
+            // Learned split: equal DPS from a fast and a slow hitter stays equal.
+            var a = new AllyDamage();
+            var results:Array<AllyDamageResult> = [];
+            function simulate(from:Float, to:Float, fast:Bool, slow:Bool, record:Bool):Void {
+                var steps = Math.round((to - from) / 0.05);
+                for (i in 0...steps) {
+                    var t = from + i * 0.05;
+                    var tick = Math.round(t / 0.05);
+                    if (fast && tick % 2 == 0) { a.allyHit("boss", "fast", t, "Dagger"); a.hpLoss("boss", 50, t + 0.03, null, record); }
+                    if (slow && tick % 20 == 1) { a.allyHit("boss", "slow", t, "Smash"); a.hpLoss("boss", 500, t + 0.03, null, record); }
+                    for (r in a.flush(t)) results.push(r);
+                }
+            }
+            simulate(0, 10, true, false, false);   // fast ally alone on trash: learn only
+            simulate(12, 22, false, true, false);  // slow ally alone on trash: learn only
+            check(results.length == 0, "Learning-only losses are not recorded");
+            var learned = a.learnedAverages();
+            check(learned.exists("fast") && Math.abs(learned["fast"].average - 50) < 5, "Fast ally learned ~50/hit");
+            check(learned.exists("slow") && Math.abs(learned["slow"].average - 500) < 50, "Slow ally learned ~500/hit");
+            simulate(30, 50, true, true, true);    // boss: both together
+            for (r in a.flush(60, true)) results.push(r);
+            var fast = sum(results, "fast"), slow = sum(results, "slow");
+            var share = fast / (fast + slow);
+            check(Math.abs(share - 0.5) < 0.08, "Equal-DPS allies split ~50/50 (fast share " + Math.round(share * 100) + "%)");
+            check(Math.abs(fast + slow - 20000) < 600, "The whole party residual is credited (" + Math.round(fast + slow) + ")");
+        }
+        {
             // Estimated fights must never be ranked uploads.
             var record:Dynamic = {recordingComplete: true, gameVersion: "9.9.9", gameBranch: "MAIN", dpsMeterVersion: "1.12.4",
                 outcome: "Victory", targetDummy: false, kind: "", id: "x", bossKind: "Boss", category: "Boss Dungeons",
