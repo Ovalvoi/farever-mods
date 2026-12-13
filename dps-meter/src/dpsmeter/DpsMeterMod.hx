@@ -167,7 +167,7 @@ class DpsMeterMod {
     @:hlx.prefix(ent.Unit.playHitDamage)
     static function damageSkill(instance:Dynamic, data:Dynamic):HlxPrefixResult<Void> {
         if (collector != null && config.enabled && data != null && G.field(instance, "simulatingServer") != true)
-            try collector.frames.visual(instance, data, haxe.Timer.stamp()) catch (error:Dynamic) {
+            try collector.hitEffect(instance, data, haxe.Timer.stamp()) catch (error:Dynamic) {
                 if (!reportedDamageSourceError) {
                     reportedDamageSourceError = true;
                     trace("[DPS Meter] Could not read damage hit effect: " + Std.string(error));

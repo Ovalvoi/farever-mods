@@ -15,8 +15,17 @@ class FareverlyContract {
     // the recorded build so subsequent retries cannot publish a test capture.
     static function compatibilityTest(record:Dynamic):Bool return (record.gameVersion == "0.4.0.34420" || record.gameVersion == "0.4.1.34674")
         && Std.isOfType(record.dpsMeterVersion, String) && StringTools.startsWith(record.dpsMeterVersion, "dev");
+    /** Party damage reconstructed from enemy HP is an estimate: keep it local. */
+    public static function estimated(record:Dynamic):Bool {
+        if (record == null || !Std.isOfType(record.players, Array)) return false;
+        for (p in (record.players:Array<Dynamic>)) {
+            if (p == null || !Std.isOfType(p.skills, Array)) continue;
+            for (s in (p.skills:Array<Dynamic>)) if (s != null && s.id == AllyDamage.SKILL) return true;
+        }
+        return false;
+    }
     public static function candidate(record:Dynamic):Bool return completeRecording(record)
-        && !compatibilityTest(record) && GameBranch.recordMayUpload(record) && record.outcome == "Victory"
+        && !compatibilityTest(record) && !estimated(record) && GameBranch.recordMayUpload(record) && record.outcome == "Victory"
         && record.targetDummy != true && record.kind != "rift-recap" && Std.isOfType(record.id, String) && record.id != ""
         && Std.isOfType(record.bossKind, String) && StringTools.trim(record.bossKind) != ""
         && ["Classic Dungeons", "Boss Dungeons", "World Bosses"].indexOf(record.category) >= 0;
@@ -26,6 +35,7 @@ class FareverlyContract {
             if (!completeRecording(record))
                 throw "The encounter was not recorded from an observed start; kept locally only.";
             if (compatibilityTest(record)) throw "December compatibility test recording; kept locally only.";
+            if (estimated(record)) throw "Contains estimated party damage; kept locally only.";
             if (!candidate(record)) throw "Only completed boss victories qualify.";
             if (record.version != 1 || record.categoryVersion != 2) throw "Unsupported fight/category version.";
             text(record.id, "id", 128);
